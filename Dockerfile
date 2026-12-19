@@ -50,4 +50,12 @@ COPY --from=build --chown=node:node /app ./
 # Never root: `node` is the unprivileged user of the base image.
 USER node
 EXPOSE 3000
+# Docker asks the server whether it is up, and Coolify reads the answer before it lets this
+# container replace the previous one: no "healthy", no switch, and the old version keeps
+# serving. Asked with node because the image has neither curl nor wget, which is also why
+# the health check of the Coolify dashboard cannot be used here and must stay off. The four
+# options are on the first line because that is where Coolify reads them. The first probe
+# is 15 seconds in; the server is ready in under one.
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 CMD ["node_modules/.bin/next", "start"]
