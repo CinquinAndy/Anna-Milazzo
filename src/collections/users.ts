@@ -6,6 +6,15 @@ export const Users: CollectionConfig = {
 	admin: {
 		useAsTitle: 'email',
 	},
-	auth: true,
+	auth: {
+		cookies: {
+			// The session cookie never travels over plain http. The live site is https only, so
+			// this costs nothing there; outside a production build it stays off, because `next dev`
+			// is plain http and not every browser makes an exception for localhost.
+			secure: process.env.NODE_ENV === 'production',
+			// Payload's own default, written down so that it is a decision.
+			sameSite: 'Lax',
+		},
+	},
 	fields: [],
 }

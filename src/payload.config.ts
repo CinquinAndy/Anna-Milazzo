@@ -14,6 +14,7 @@ import { Contact } from './globals/contact'
 import { Home } from './globals/home'
 import { Legals } from './globals/legals'
 import { Settings } from './globals/settings'
+import { adminOrigins } from './lib/admin-origins'
 import { storagePlugins } from './lib/storage'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -26,6 +27,10 @@ export default buildConfig({
 		user: Users.slug,
 	},
 	collections: [Songs, Media, Audio, Users],
+	// The pages a signed-in request may come from. No `serverURL` beside it on purpose: the
+	// editor answers on more than one address, and with a `serverURL` the panel opened on any
+	// of the others would call the API across origins and stop working there.
+	csrf: adminOrigins(),
 	globals: [Home, Contact, Legals, Settings],
 	db: postgresAdapter({
 		migrationDir: path.resolve(dirname, 'migrations'),
