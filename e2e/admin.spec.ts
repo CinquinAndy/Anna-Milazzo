@@ -47,8 +47,17 @@ test.describe('the admin panel', () => {
 
 		// Out, and in again with the account just made: the sign-in is as much of the panel
 		// as the form is.
+		//
+		// The sign-out page does its work from the browser, once it has loaded: it asks the API
+		// to end the session and then goes to the sign-in form by itself. This used to go there
+		// by hand right after `goto('/admin/logout')`, which on a slow run left before the
+		// request had been made. The session was still good, the sign-in page answered it with
+		// the dashboard, and the test waited ninety seconds for an email box that was never
+		// coming. So the panel is left to finish, and the session is checked to be gone.
 		await page.goto('/admin/logout')
-		await page.goto('/admin/login')
+		await expect(page).toHaveURL(/\/admin\/login/, { timeout: 30_000 })
+		const nobody = await page.evaluate(() => fetch('/api/users/me').then(response => response.json()))
+		expect(nobody.user).toBeNull()
 		await page.waitForLoadState('networkidle')
 		await page.locator('input[name="email"]').fill(email)
 		await page.locator('input[name="password"]').fill(password)
