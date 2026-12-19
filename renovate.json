@@ -1,12 +1,15 @@
 {
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
-	"extends": ["config:recommended", ":dependencyDashboard", ":semanticCommits"],
+	"extends": ["config:recommended", ":dependencyDashboard", ":semanticCommits", "helpers:pinGitHubActionDigests"],
 	"timezone": "Europe/Paris",
 	"description": [
 		"Everything below a major merges itself once the three required checks are green, and nothing above one does. The checks are the safety: type-check and unit tests, a production build with the 300-odd end-to-end tests against a real database, and a comparison of what the browser computes for every element on every page, which fails a bot's pull request if a single one moved. See ADR-0012.",
 		"All of Monday, not a narrow window inside it. A schedule is the time at which Renovate must itself be RUNNING to create a branch, not a window a pending update waits inside. The first version of this file said 'before 6am on monday'; the hosted app runs this repository a few times a day, never happened to run between midnight and 6am on a Monday, and so produced nothing at all for a month while the dashboard listed eighteen updates as 'Awaiting Schedule'. Twenty-four hours is wide enough to be hit and still batches everything into one day a week.",
 		"Same reasoning for lockFileMaintenance: the whole first day of the month, not the first six hours of it.",
-		"There is no postUpdateOptions on purpose. The value 'bunlock' that used to be here is not one Renovate allows, and the hosted app answers an invalid file by opening an issue and creating nothing at all, which is how this repository went from 22 October to the day this was fixed without a single update. Renovate updates bun.lock by itself. CI now runs the validator in strict mode so it cannot happen again."
+		"There is no postUpdateOptions on purpose. The value 'bunlock' that used to be here is not one Renovate allows, and the hosted app answers an invalid file by opening an issue and creating nothing at all, which is how this repository went from 22 October to the day this was fixed without a single update. Renovate updates bun.lock by itself. CI now runs the validator in strict mode so it cannot happen again.",
+		"Two lists of known vulnerabilities, not one. `vulnerabilityAlerts` reads GitHub's alerts, which exist only while Dependabot alerts are switched on for the repository. They were off, so the rule at the bottom of this file never fired, and the fix for three advisories on sharp sat in the ordinary queue for weeks. `osvVulnerabilityAlerts` reads the public OSV database and depends on no repository setting. Either way the result is a security pull request, which ignores the schedule, the release age and the limits below.",
+		"A major waits on the dashboard as a checkbox, not as an open pull request. An open one never merges by itself, and holds one of the five places of `prConcurrentLimit` for as long as nobody reads it; enough of them and nothing that does merge by itself is created any more. Ticking the box opens the pull request. A major that fixes a vulnerability is not held back.",
+		"Actions are pinned to a commit, with the version in a comment that Renovate keeps in step. A tag can be moved to other code after the fact, a commit cannot."
 	],
 	"schedule": ["* * * * 1"],
 	"prConcurrentLimit": 5,
@@ -16,6 +19,7 @@
 	"automerge": true,
 	"minimumReleaseAge": "3 days",
 	"internalChecksFilter": "strict",
+	"osvVulnerabilityAlerts": true,
 	"lockFileMaintenance": {
 		"enabled": true,
 		"schedule": ["* * 1 * *"],
@@ -58,6 +62,7 @@
 			"description": "Last, so it wins. Never merge a major on its own. A major is a reading job, and the dashboard is where it waits.",
 			"matchUpdateTypes": ["major"],
 			"automerge": false,
+			"dependencyDashboardApproval": true,
 			"addLabels": ["major"]
 		}
 	],

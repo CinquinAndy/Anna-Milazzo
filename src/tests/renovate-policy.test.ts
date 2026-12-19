@@ -23,17 +23,24 @@ type Rule = {
 	matchCurrentVersion?: string
 	enabled?: boolean
 	automerge?: boolean
+	dependencyDashboardApproval?: boolean
 	groupName?: string
 	addLabels?: string[]
 }
 
 type Config = {
+	extends?: string[]
 	automerge?: boolean
+	osvVulnerabilityAlerts?: boolean
 	schedule?: string[]
 	minimumReleaseAge?: string
 	internalChecksFilter?: string
 	lockFileMaintenance?: { automerge?: boolean; schedule?: string[] }
-	vulnerabilityAlerts?: { minimumReleaseAge?: string | null; schedule?: string[] }
+	vulnerabilityAlerts?: {
+		minimumReleaseAge?: string | null
+		schedule?: string[]
+		dependencyDashboardApproval?: boolean
+	}
 	packageRules: Rule[]
 	postUpdateOptions?: string[]
 }
@@ -59,6 +66,7 @@ function resolve(update: Update) {
 	const outcome = {
 		enabled: true,
 		automerge: config.automerge === true,
+		needsApproval: false,
 		groupName: undefined as string | undefined,
 		labels: [] as string[],
 	}
@@ -74,6 +82,7 @@ function resolve(update: Update) {
 		}
 		outcome.enabled = rule.enabled ?? outcome.enabled
 		outcome.automerge = rule.automerge ?? outcome.automerge
+		outcome.needsApproval = rule.dependencyDashboardApproval ?? outcome.needsApproval
 		outcome.groupName = rule.groupName ?? outcome.groupName
 		outcome.labels.push(...(rule.addLabels ?? []))
 	}
@@ -145,6 +154,28 @@ describe('what waits for a person', () => {
 	})
 })
 
+describe('what does not take a place in the queue', () => {
+	// An open pull request that never merges by itself holds one of the `prConcurrentLimit`
+	// places until somebody reads it. Majors are the ones that pile up, so they wait as a
+	// checkbox on the dashboard, and the places stay for what does merge by itself.
+	it.each([
+		['next', 'dependencies'],
+		['payload', 'dependencies'],
+		['typescript', 'devDependencies'],
+		['actions/checkout', 'dependencies'],
+	] as const)('a major of %s, which is opened from the dashboard', (name, depType) => {
+		expect(resolve(dep(name, 'major', '1.2.3', depType)).needsApproval).toBe(true)
+	})
+
+	it.each([
+		['a patch', dep('next', 'patch', '16.3.4')],
+		['a minor', dep('payload', 'minor', '3.90.2')],
+		['a 0.x minor, which waits as a pull request to be read', dep('sharp', 'minor', '0.34.5')],
+	])('but not %s', (_, update) => {
+		expect(resolve(update).needsApproval).toBe(false)
+	})
+})
+
 describe('what is not Renovate’s to touch', () => {
 	it('engines.node, which is a floor and was once rewritten to an exact version', () => {
 		expect(resolve(dep('node', 'minor', '>=20.9.0', 'engines')).enabled).toBe(false)
@@ -186,6 +217,20 @@ describe('the file itself', () => {
 	it('lets a security fix through the age gate and the schedule', () => {
 		expect(config.vulnerabilityAlerts?.minimumReleaseAge).toBeNull()
 		expect(config.vulnerabilityAlerts?.schedule).toEqual(['at any time'])
+	})
+
+	it('hears about a vulnerability without GitHub having to say so', () => {
+		// `vulnerabilityAlerts` only fires while Dependabot alerts are on for the repository.
+		// They were off, and nothing here noticed. OSV is read by Renovate itself.
+		expect(config.osvVulnerabilityAlerts).toBe(true)
+	})
+
+	it('never asks for approval before a security fix, a major one included', () => {
+		expect(config.vulnerabilityAlerts?.dependencyDashboardApproval).not.toBe(true)
+	})
+
+	it('keeps actions pinned to a commit', () => {
+		expect(config.extends).toContain('helpers:pinGitHubActionDigests')
 	})
 
 	it('has schedules that are whole days, never a window inside one', () => {
