@@ -43,6 +43,8 @@ container only when the *build* fails.
 - A 0.x minor (`needs a read`), which is a breaking change by that ecosystem's convention.
   Today that is `sharp`, which resizes and encodes every image including the share cards,
   and which the render comparison cannot see.
+- A replacement (`needs a read`): one package swapped for another under a new name, often
+  at a new major, and with no release date for the three day wait to apply to.
 - Nothing in `engines`: `engines.node` is a floor, and the pin strategy once rewrote it to
   `v26.12.1`, a Node this project does not run.
 
