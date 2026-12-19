@@ -104,6 +104,7 @@ day wait.
 | Merges itself | The monthly lockfile refresh. |
 | Waits for you | Every major, labelled `major`. It waits as a checkbox on the dependency dashboard, not as an open pull request: tick the box and Renovate opens it. An open one never merges by itself and holds one of the five places of `prConcurrentLimit` until somebody reads it. |
 | Waits for you | A 0.x minor, labelled `needs a read`: it is a breaking change by that ecosystem's convention. Today that is `sharp`. |
+| Waits for you | A replacement, labelled `needs a read`: Renovate proposing another package in place of one that was renamed or abandoned. It is not a patch or a minor of anything. |
 | Never touched | `engines`. `engines.node` is a floor; the pin strategy once rewrote it to an exact Node the project does not run. |
 
 Security advisories ignore the schedule and the three day wait, and open immediately.

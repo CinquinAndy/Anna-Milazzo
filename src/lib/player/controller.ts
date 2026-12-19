@@ -44,10 +44,7 @@ export type PlayerEvent =
  * mobile Safari treats the call as unauthorised and refuses it.
  */
 export type PlayerCommand =
-	| { kind: 'load'; source: string }
-	| { kind: 'seek'; seconds: number }
-	| { kind: 'start' }
-	| { kind: 'pause' }
+	{ kind: 'load'; source: string } | { kind: 'seek'; seconds: number } | { kind: 'start' } | { kind: 'pause' }
 
 export const initialPlayerState: PlayerState = {
 	status: 'idle',

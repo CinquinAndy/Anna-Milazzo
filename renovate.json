@@ -59,6 +59,12 @@
 			"addLabels": ["needs a read"]
 		},
 		{
+			"description": "A replacement swaps a package for another one, under a new name and often at a new major, and Renovate has no release date to hold it to the three days. It is a reading job whatever the version numbers say, so it waits as a pull request.",
+			"matchUpdateTypes": ["replacement"],
+			"automerge": false,
+			"addLabels": ["needs a read"]
+		},
+		{
 			"description": "Last, so it wins. Never merge a major on its own. A major is a reading job, and the dashboard is where it waits.",
 			"matchUpdateTypes": ["major"],
 			"automerge": false,

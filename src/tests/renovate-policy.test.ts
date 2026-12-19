@@ -50,7 +50,7 @@ const config = JSON.parse(readFileSync(path.resolve(import.meta.dirname, '../../
 type Update = {
 	name: string
 	depType: 'dependencies' | 'devDependencies' | 'engines'
-	type: 'major' | 'minor' | 'patch'
+	type: 'major' | 'minor' | 'patch' | 'replacement'
 	from: string
 }
 
@@ -143,6 +143,14 @@ describe('what waits for a person', () => {
 		expect(outcome.labels).toContain('needs a read')
 	})
 
+	it('a replacement, which is another package under another name and not a patch or a minor of this one', () => {
+		// Everything automerges by default, so a swap of one package for its successor did too,
+		// often across a major, and with no release date for the three day wait to apply to.
+		const outcome = resolve(dep('@react-email/components', 'replacement', '1.0.12'))
+		expect(outcome.automerge).toBe(false)
+		expect(outcome.labels).toContain('needs a read')
+	})
+
 	it('and the rule that says so is the last one, so nothing above it can undo it', () => {
 		const last = config.packageRules.at(-1)
 		expect(last?.matchUpdateTypes).toEqual(['major'])
@@ -171,6 +179,7 @@ describe('what does not take a place in the queue', () => {
 		['a patch', dep('next', 'patch', '16.3.4')],
 		['a minor', dep('payload', 'minor', '3.90.2')],
 		['a 0.x minor, which waits as a pull request to be read', dep('sharp', 'minor', '0.34.5')],
+		['a replacement, which waits as a pull request too', dep('@react-email/components', 'replacement', '1.0.12')],
 	])('but not %s', (_, update) => {
 		expect(resolve(update).needsApproval).toBe(false)
 	})
