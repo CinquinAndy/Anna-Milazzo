@@ -3,7 +3,7 @@
 import Script from 'next/script'
 import { useActionState, useEffect, useId, useRef, useState } from 'react'
 import { submitContactMessage } from '@/app/(frontend)/[lang]/contact/actions'
-import type { ContactField, ContactResult } from '@/lib/contact/send-contact-message'
+import { CONTACT_LIMITS, type ContactField, type ContactResult } from '@/lib/contact/send-contact-message'
 import { TRAP_FIELD } from '@/lib/contact/spam'
 import type { Contact } from '@/payload-types'
 
@@ -29,6 +29,9 @@ function fieldInvalid(result: ContactResult | null, field: ContactField): boolea
  * name and message can only ever be empty, and an address rejected while holding text can
  * only ever be malformed. No server change, no third string, and the Recruiter is told what
  * to fix rather than that something is wrong.
+ *
+ * Too long is the one other reason the server has, and nobody typing here can reach it:
+ * each box carries the same limit as `maxLength`, so the browser stops at it.
  */
 function noteFor(field: 'name' | 'email' | 'message', value: string, form: Contact['form']) {
 	return field === 'email' && value.trim().length > 0 ? form?.emailNote : form?.missingNote
@@ -172,6 +175,7 @@ export function ContactForm({
 								type="text"
 								autoComplete="name"
 								required
+								maxLength={CONTACT_LIMITS.name}
 								value={name}
 								onChange={event => setName(event.target.value)}
 								aria-invalid={fieldInvalid(result, 'name')}
@@ -196,6 +200,7 @@ export function ContactForm({
 								type="email"
 								autoComplete="email"
 								required
+								maxLength={CONTACT_LIMITS.email}
 								value={email}
 								onChange={event => setEmail(event.target.value)}
 								aria-invalid={fieldInvalid(result, 'email')}
@@ -219,6 +224,7 @@ export function ContactForm({
 							ref={bodyRef}
 							name="message"
 							required
+							maxLength={CONTACT_LIMITS.message}
 							data-multiline
 							value={body}
 							onChange={event => setBody(event.target.value)}
