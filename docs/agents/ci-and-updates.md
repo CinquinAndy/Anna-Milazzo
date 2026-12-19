@@ -7,7 +7,7 @@ the first, so read them in that order.
 
 ## What runs on every pull request
 
-`.github/workflows/ci.yml`, three jobs, ordered by how quickly they tell you something is
+`.github/workflows/ci.yml`, four jobs, ordered by how quickly they tell you something is
 wrong.
 
 **check** is the linter, the types and the unit tests. No database, no browser, under a
@@ -17,7 +17,15 @@ running the convenient command by hand is how four errors accumulated before thi
 **verify** is the real thing. A Postgres container, the migrations, the seed, a production
 build, and the end-to-end suite against it.
 
-**render** answers the question the other two cannot: *did the page change?* It builds the
+**image** builds what Coolify will build. `verify` runs the project with the bun and the
+Node of the runner; production is the Dockerfile, on the Node named in it, started by its
+own `CMD`. So this job builds the image with every variable passed as a build argument and
+the database reachable from the build, starts it, waits for Docker to call it healthy, and
+then runs `scripts/prod-smoke.mjs` against the container: the pages, the CMS, the editor,
+the share card and the health route. It is the only job a bump of `node:` or `oven/bun:`
+in the Dockerfile actually runs through.
+
+**render** answers the question the other three cannot: *did the page change?* It builds the
 pull request, fingerprints what the browser computes for every element, checks out the
 merge base, reinstalls, builds that, fingerprints it too, and compares. Both sides are
 measured with one browser, the head's Playwright, installed once in its own directory. See
@@ -89,30 +97,44 @@ Two steps, both on GitHub, both yours:
    needed. Renovate opens a "Configure Renovate" pull request first; merging it is what
    starts everything.
 2. **Protect `main` and mark the checks required**, in Settings, Branches. Require
-   `Lint, types, unit tests`, `Build and end-to-end` and `Did the page change`. Without
-   this, GitHub's auto-merge merges as soon as it is asked rather than when the checks
-   pass, and the whole arrangement is decoration.
+   `Lint, types, unit tests`, `Build and end-to-end`, `The image starts and answers` and
+   `Did the page change`. Without this, GitHub's auto-merge merges as soon as it is asked
+   rather than when the checks pass, and the whole arrangement is decoration. A job that
+   is not on that list does not hold anything back, however red it is.
 
 ## What merges itself, and what does not
 
-Decided in ADR-0012: everything below a major, once the three checks are green, after a three
+Decided in ADR-0012: everything below a major, once the checks are green, after a three
 day wait.
 
 | | |
 |---|---|
 | Merges itself | Every patch and every minor, runtime and toolchain alike: biome, vitest, playwright, typescript, the type packages, `next`, `react`, the Payload group, `bun`. |
 | Merges itself | The monthly lockfile refresh. |
-| Waits for you | Every major, labelled `major`. It waits as a checkbox on the dependency dashboard, not as an open pull request: tick the box and Renovate opens it. An open one never merges by itself and holds one of the five places of `prConcurrentLimit` until somebody reads it. |
+| Waits for you | Every major, labelled `major`. It is opened as a pull request, so the checks say whether it breaks before you read anything, and it never merges by itself. |
 | Waits for you | A 0.x minor, labelled `needs a read`: it is a breaking change by that ecosystem's convention. Today that is `sharp`. |
 | Waits for you | A replacement, labelled `needs a read`: Renovate proposing another package in place of one that was renamed or abandoned. It is not a patch or a minor of anything. |
 | Never touched | `engines`. `engines.node` is a floor; the pin strategy once rewrote it to an exact Node the project does not run. |
+
+An open pull request that never merges holds a place until somebody reads it, so there are
+two limits. Everything shares ten places (`prConcurrentLimit`), and a major is only opened
+while fewer than five pull requests are open (the same option, on the rule for majors).
+Majors can therefore never hold more than five of the ten, and the ones not opened yet stay
+on the dashboard with a box to open them anyway. With a single limit of five, two majors
+nobody had read and two other waiting pull requests once left one place for everything
+that merges by itself.
+
+The three day wait is Renovate's, and it only knows the age of a release it proposes by
+version. The monthly lockfile refresh and a digest update (a base image or an action that
+moved under the same tag) have no release date to hold, so they are not delayed: the
+checks are all that stands in front of those two.
 
 Security advisories ignore the schedule and the three day wait, and open immediately.
 Renovate hears about them from the public OSV database (`osvVulnerabilityAlerts`), and from
 GitHub's Dependabot alerts as well if those are switched on in the repository settings. The
 table above still applies to them: a patch or a minor that fixes an advisory merges itself as
-soon as the three checks are green, a 0.x minor waits to be read, and a major opens without
-the checkbox but does not merge itself. A security pull request is never grouped, so one for
+soon as the checks are green, a 0.x minor waits to be read, and a major opens whatever the
+number of pull requests already open but does not merge itself. A security pull request is never grouped, so one for
 `payload` alone does not build: tick the `payload` group on the dashboard instead.
 
 Actions in the workflows are named by commit, with the version in a comment beside it.
@@ -132,6 +154,27 @@ Required: Fix Renovate Configuration" and creating nothing, so a repository can 
 with no update and no failing check. CI runs `renovate-config-validator --strict` in the
 `check` job for that reason. If the dependency dashboard has not moved in a week, look for
 that issue first.
+
+## What Coolify does with a container that does not answer
+
+The image has a `HEALTHCHECK`: every fifteen seconds Docker asks the server for
+`/api/health` on its own port, with `node`, because the image has neither `curl` nor
+`wget`. The route answers `{"status":"ok"}` from the running process and touches nothing
+else, not Payload and not the database.
+
+During a deployment Coolify starts the new container beside the old one and reads that
+verdict. Healthy, and it switches. Unhealthy, or still not healthy when the time the
+`HEALTHCHECK` allows has run out, and it removes the new container and the old one keeps
+serving. So a bump that passes every check and still produces a server that does not start
+stops there instead of taking the site down.
+
+Two things that are settings in Coolify and not in this repository:
+
+- The health check of the dashboard must stay **off**. Switched on, it replaces the one of
+  the Dockerfile with a `curl` or `wget` run inside the container, which this image does
+  not have, and every deployment would fail.
+- The verdict is about the process. A server that starts and whose pages fail is healthy;
+  that is what the checks before the merge and the look at the live site are for.
 
 ## The live site
 
