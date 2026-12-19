@@ -102,11 +102,21 @@ day wait.
 |---|---|
 | Merges itself | Every patch and every minor, runtime and toolchain alike: biome, vitest, playwright, typescript, the type packages, `next`, `react`, the Payload group, `bun`. |
 | Merges itself | The monthly lockfile refresh. |
-| Waits for you | Every major, labelled `major`. |
+| Waits for you | Every major, labelled `major`. It waits as a checkbox on the dependency dashboard, not as an open pull request: tick the box and Renovate opens it. An open one never merges by itself and holds one of the five places of `prConcurrentLimit` until somebody reads it. |
 | Waits for you | A 0.x minor, labelled `needs a read`: it is a breaking change by that ecosystem's convention. Today that is `sharp`. |
 | Never touched | `engines`. `engines.node` is a floor; the pin strategy once rewrote it to an exact Node the project does not run. |
 
 Security advisories ignore the schedule and the three day wait, and open immediately.
+Renovate hears about them from the public OSV database (`osvVulnerabilityAlerts`), and from
+GitHub's Dependabot alerts as well if those are switched on in the repository settings. The
+table above still applies to them: a patch or a minor that fixes an advisory merges itself as
+soon as the three checks are green, a 0.x minor waits to be read, and a major opens without
+the checkbox but does not merge itself. A security pull request is never grouped, so one for
+`payload` alone does not build: tick the `payload` group on the dashboard instead.
+
+Actions in the workflows are named by commit, with the version in a comment beside it.
+Renovate keeps the two in step (`helpers:pinGitHubActionDigests`), and
+`src/tests/toolchain.test.ts` fails if one is named by a tag or a branch again.
 
 `bun` and `oven/bun` are one group, because `package.json` and the Dockerfile name the same
 bun and `src/tests/toolchain.test.ts` fails if they differ.

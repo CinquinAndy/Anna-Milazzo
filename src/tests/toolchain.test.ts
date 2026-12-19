@@ -45,6 +45,28 @@ describe('bun', () => {
 	})
 })
 
+describe('actions', () => {
+	it('are pinned to a commit in every workflow, with the version beside it', () => {
+		// A tag can be moved to other code after it was read; a commit cannot. Renovate keeps
+		// the comment and the commit in step (helpers:pinGitHubActionDigests in renovate.json).
+		const dir = path.join(root, '.github/workflows')
+		const uses = readdirSync(dir)
+			.filter(name => name.endsWith('.yml'))
+			.flatMap(file =>
+				readFileSync(path.join(dir, file), 'utf8')
+					.split('\n')
+					.filter(line => /^\s*(- )?uses:/.test(line))
+					.map(line => `${file}: ${line.trim()}`)
+			)
+		expect(uses.length).toBeGreaterThan(0)
+		for (const line of uses) {
+			expect(line, 'an action named by a tag or a branch').toMatch(
+				/uses: [\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/
+			)
+		}
+	})
+})
+
 describe('node', () => {
 	const tags = [...dockerfile.matchAll(/^FROM node:(\d+)\.(\d+\.\d+)/gm)].map(match => ({
 		major: match[1],
