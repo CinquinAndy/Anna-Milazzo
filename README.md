@@ -55,14 +55,14 @@ marking the three checks required on `main`. Both are in
 
 ## Environment
 
-| Variable | What it is for |
-| --- | --- |
-| `DATABASE_URL` | Postgres connection string |
-| `S3_*`, `R2_PUBLIC_URL` | The R2 bucket, and the public domain in front of it |
-| `PAYLOAD_SECRET` | Signs Payload's tokens |
-| `RESEND_API_KEY`, `CONTACT_FROM_EMAIL`, `CONTACT_TO_EMAIL` | Contact form delivery |
-| `TURNSTILE_*`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Contact form anti-bot |
-| `CONTACT_DELIVERY` | `log` writes messages to the log instead of sending them |
+| Variable                                                   | What it is for                                           |
+| ---------------------------------------------------------- | -------------------------------------------------------- |
+| `DATABASE_URL`                                             | Postgres connection string                               |
+| `S3_*`, `R2_PUBLIC_URL`                                    | The R2 bucket, and the public domain in front of it      |
+| `PAYLOAD_SECRET`                                           | Signs Payload's tokens                                   |
+| `RESEND_API_KEY`, `CONTACT_FROM_EMAIL`, `CONTACT_TO_EMAIL` | Contact form delivery                                    |
+| `TURNSTILE_*`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`            | Contact form anti-bot                                    |
+| `CONTACT_DELIVERY`                                         | `log` writes messages to the log instead of sending them |
 
 Media and audio are served straight from `R2_PUBLIC_URL`, never proxied through Next: R2
 egress is free and supports `Range`, and the application must not be the bandwidth
@@ -127,30 +127,30 @@ uses them.
 
 ## Scripts
 
-| Script | What it does |
-| --- | --- |
-| `bun run dev` | Development server |
-| `bun run build` / `bun run start` | Apply pending migrations, production build, then serve it |
-| `bun run lint` | Biome, check-only |
-| `bun run check` / `bun run format` | Biome, writing fixes / formatting only |
-| `bun run typecheck` | `tsc --noEmit` |
-| `bun run test` | Vitest, `src/tests/**/*.test.ts` |
-| `bun run test:e2e` | Playwright, `e2e/**/*.spec.ts`, needs a build first |
-| `bun run validate` | The gate: lint, typecheck, unit tests, build, e2e |
-| `bun run migrate` | Apply pending migrations, the step `build` starts with |
-| `bun run migrate:create <name>` | Generate a migration from the current Payload config |
-| `bun run migrate:status` | What has run and what has not |
-| `bun run seed` | Fill a NEW database with placeholder content. Refuses without `SEED_OVERWRITE_LIVE_CONTENT=yes`, because it would overwrite the live site |
-| `bun run generate:types` | Rewrite `src/payload-types.ts` |
-| `bun run generate:importmap` | Rewrite the admin import map |
+| Script                             | What it does                                                                                                                              |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run dev`                      | Development server                                                                                                                        |
+| `bun run build` / `bun run start`  | Apply pending migrations, production build, then serve it                                                                                 |
+| `bun run lint`                     | Biome, check-only                                                                                                                         |
+| `bun run check` / `bun run format` | Biome, writing fixes / formatting only                                                                                                    |
+| `bun run typecheck`                | `tsc --noEmit`                                                                                                                            |
+| `bun run test`                     | Vitest, `src/tests/**/*.test.ts`                                                                                                          |
+| `bun run test:e2e`                 | Playwright, `e2e/**/*.spec.ts`, needs a build first                                                                                       |
+| `bun run validate`                 | The gate: lint, typecheck, unit tests, build, e2e                                                                                         |
+| `bun run migrate`                  | Apply pending migrations, the step `build` starts with                                                                                    |
+| `bun run migrate:create <name>`    | Generate a migration from the current Payload config                                                                                      |
+| `bun run migrate:status`           | What has run and what has not                                                                                                             |
+| `bun run seed`                     | Fill a NEW database with placeholder content. Refuses without `SEED_OVERWRITE_LIVE_CONTENT=yes`, because it would overwrite the live site |
+| `bun run generate:types`           | Rewrite `src/payload-types.ts`                                                                                                            |
+| `bun run generate:importmap`       | Rewrite the admin import map                                                                                                              |
 
 Two generators produce the committed placeholder assets and are run by hand, never by a
 build:
 
-| Script | What it does |
-| --- | --- |
+| Script                              | What it does                                |
+| ----------------------------------- | ------------------------------------------- |
 | `bun run src/seed/make-fixtures.ts` | The five placeholder tracks. Needs `ffmpeg` |
-| `bun run src/seed/make-covers.ts` | The five placeholder sleeves. Uses `sharp` |
+| `bun run src/seed/make-covers.ts`   | The five placeholder sleeves. Uses `sharp`  |
 
 Both are deterministic: a regenerated asset that differed from the committed one would be a
 binary diff nobody could review.

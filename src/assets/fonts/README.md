@@ -4,11 +4,11 @@
 renderer behind `ImageResponse`, cannot read: it takes ttf, otf or woff only. So the OG
 card carries its own copies, in the exact instance the site renders.
 
-| File | Family | Instance | Where the site uses it |
-|---|---|---|---|
-| `bricolage-grotesque-condensed-extrabold.ttf` | Bricolage Grotesque | 96pt Condensed ExtraBold (`opsz` 96, `wdth` 75, `wght` 800) | every display heading, at `font-stretch: 74%` |
-| `azeret-mono-medium.ttf` | Azeret Mono | Medium (`wght` 500) | the mono pills and every small uppercase label |
-| `instrument-sans-regular.ttf` | Instrument Sans | Regular | body copy |
+| File                                          | Family              | Instance                                                    | Where the site uses it                         |
+| --------------------------------------------- | ------------------- | ----------------------------------------------------------- | ---------------------------------------------- |
+| `bricolage-grotesque-condensed-extrabold.ttf` | Bricolage Grotesque | 96pt Condensed ExtraBold (`opsz` 96, `wdth` 75, `wght` 800) | every display heading, at `font-stretch: 74%`  |
+| `azeret-mono-medium.ttf`                      | Azeret Mono         | Medium (`wght` 500)                                         | the mono pills and every small uppercase label |
+| `instrument-sans-regular.ttf`                 | Instrument Sans     | Regular                                                     | body copy                                      |
 
 Pulled from the Google Fonts CSS API, which serves ttf rather than woff2 to an old user
 agent, at the axis values the stylesheet asks for. `wdth: 75` and not the stylesheet's 74

@@ -204,6 +204,7 @@
 	 * ships --radius-xs/2xl/3xl/4xl and a bare --radius on top of the four steps named
 	 * below, and overriding only those four leaves `rounded`, `rounded-xs`,
 	 * `rounded-2xl`, `rounded-3xl` and `rounded-4xl` still rounding. */
+	/* biome-ignore lint/correctness/noMissingVarFunction: `--radius-*` is how Tailwind names a whole namespace of the theme, here to clear it. It is not `--radius` used as a value. */
 	--radius-*: initial;
 	--radius: var(--radius);
 	--radius-sm: calc(var(--radius) * 0.75);
@@ -698,10 +699,6 @@
 		clip-path: polygon(0 0, calc(100% - var(--tab-slant)) 0, 100% 100%, 0 100%);
 	}
 
-	.song-tab:first-child {
-		margin-inline-start: 0;
-	}
-
 	/* The slanted edge with its keyline intact. The Tab is ink, clipped to its shape, and its
 	 * colour is a second layer clipped the same way and set in by one keyline on every side
 	 * but the bottom: what shows of the ink is the keyline. A border would be cut off along
@@ -711,6 +708,10 @@
 		 * pixel lies on the body's fill (`.song-tabs`), and ink there would draw the stub of
 		 * a keyline into the body, and a dark hairline where the fill's edge is smoothed. */
 		background: linear-gradient(to top, var(--tab-fill) 1px, var(--border) 1px);
+	}
+
+	.song-tab:first-child {
+		margin-inline-start: 0;
 	}
 
 	.song-tab::after {
