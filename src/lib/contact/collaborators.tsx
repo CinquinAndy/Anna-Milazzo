@@ -26,6 +26,15 @@ async function verifyTurnstile(token: string): Promise<boolean> {
 	return typeof body === 'object' && body !== null && (body as { success?: unknown }).success === true
 }
 
+/**
+ * The subject line. The name is the one thing in it a stranger typed, so it goes in on one
+ * line: a subject is a header, and a line break in a header is where a second one starts.
+ */
+export function contactSubject(message: ContactMessage): string {
+	const name = message.name.replace(/\s+/g, ' ').trim()
+	return `${containsLink(message.message) ? '[Link nel messaggio] ' : ''}Portfolio, messaggio da ${name}`
+}
+
 /** Hands the message to Resend. Sender and recipient are configuration, never code. */
 async function deliverByEmail(message: ContactMessage): Promise<boolean> {
 	const key = process.env.RESEND_API_KEY ?? ''
@@ -51,7 +60,7 @@ async function deliverByEmail(message: ContactMessage): Promise<boolean> {
 			to: [to],
 			reply_to: message.email,
 			// Scams arrive with a link: the subject says so before the message is opened.
-			subject: `${containsLink(message.message) ? '[Link nel messaggio] ' : ''}Portfolio, messaggio da ${message.name}`,
+			subject: contactSubject(message),
 			html,
 			// Both parts, always. A message with no text alternative scores worse with spam
 			// filters, and a portfolio whose contact form lands in junk has no contact form.

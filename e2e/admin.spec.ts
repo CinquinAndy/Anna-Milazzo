@@ -47,8 +47,17 @@ test.describe('the admin panel', () => {
 
 		// Out, and in again with the account just made: the sign-in is as much of the panel
 		// as the form is.
+		//
+		// The sign-out page does its work from the browser, once it has loaded: it asks the API
+		// to end the session and then goes to the sign-in form by itself. This used to go there
+		// by hand right after `goto('/admin/logout')`, which on a slow run left before the
+		// request had been made. The session was still good, the sign-in page answered it with
+		// the dashboard, and the test waited ninety seconds for an email box that was never
+		// coming. So the panel is left to finish, and the session is checked to be gone.
 		await page.goto('/admin/logout')
-		await page.goto('/admin/login')
+		await expect(page).toHaveURL(/\/admin\/login/, { timeout: 30_000 })
+		const nobody = await page.evaluate(() => fetch('/api/users/me').then(response => response.json()))
+		expect(nobody.user).toBeNull()
 		await page.waitForLoadState('networkidle')
 		await page.locator('input[name="email"]').fill(email)
 		await page.locator('input[name="password"]').fill(password)
@@ -56,6 +65,21 @@ test.describe('the admin panel', () => {
 		await expect(page).toHaveURL(/\/admin\/?$/, { timeout: 30_000 })
 		const me = await page.evaluate(() => fetch('/api/users/me').then(response => response.json()))
 		expect(me.user?.email).toBe(email)
+
+		// The session cookie is one a page's script cannot read and plain http never carries.
+		// This is the production build, so it is the cookie the live site sets.
+		const session = (await page.context().cookies()).find(cookie => cookie.name === 'payload-token')
+		expect(session).toMatchObject({ secure: true, httpOnly: true, sameSite: 'Lax' })
+
+		// And it is honoured only from a page the editor is served at. The same cookie, sent
+		// along by a page on another origin, is nobody's session (src/lib/admin-origins.ts).
+		const from = async (origin: string) => {
+			const response = await page.request.get('/api/users/me', { headers: { Origin: origin } })
+			return (await response.json()).user?.email ?? null
+		}
+		expect(await from(new URL(page.url()).origin)).toBe(email)
+		expect(await from('https://another-app.andy-cinquin.fr')).toBeNull()
+		expect(await from('https://example.com')).toBeNull()
 
 		// The form of the landing page, with the CMS's own words in it: the heading of the
 		// timeline, and the kind of its first entry, which is a select Payload builds.

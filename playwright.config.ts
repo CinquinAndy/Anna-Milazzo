@@ -19,7 +19,9 @@ export default defineConfig({
 	// Runs against the production build, so `bun run build` has to have happened first, // which is why `validate` builds before it gets here.
 	webServer: {
 		command: 'bun run start',
-		env: { PORT: '3111' },
+		// The editor only honours a signed-in request sent from an address it is served at
+		// (src/lib/admin-origins.ts). This is the one the suite serves it at.
+		env: { PORT: '3111', ADMIN_EXTRA_ORIGINS: baseURL },
 		reuseExistingServer: false,
 		timeout: 120_000,
 		url: baseURL,
