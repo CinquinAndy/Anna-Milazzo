@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { hydrated } from './hydrated'
 
 /** Widths a Recruiter actually arrives at. 375 is the narrowest phone worth supporting. */
 const WIDTHS = [375, 768, 1440] as const
@@ -52,6 +53,44 @@ test.describe('the top of the landing page', () => {
 		// Never Next's image optimiser, bucket or no bucket: the covers are already the size
 		// they are drawn at and a second resize is a second copy to keep in step.
 		expect(src).not.toContain('/_next/image')
+	})
+
+	// Anna asked that her photo not be downloadable. No page can guarantee that — the file
+	// is at a public URL and a screenshot always works — so this asserts what was promised:
+	// the casual routes are gone. Right-click save, drag to the desktop, long-press save.
+	test('the portrait does not offer itself for saving', async ({ page }) => {
+		await page.goto('/')
+		await hydrated(page)
+
+		const portrait = page.locator('img[data-protected]')
+		await expect(portrait, 'the hero portrait is not the protected image').toHaveCount(1)
+		expect(await portrait.getAttribute('alt')).toContain('Anna Milazzo')
+
+		// Drag and long press are refused by markup and styles, so they hold before hydration.
+		await expect(portrait).toHaveAttribute('draggable', 'false')
+		const styles = await portrait.evaluate(el => {
+			const style = getComputedStyle(el) as CSSStyleDeclaration & Record<string, string>
+			return {
+				select: style.userSelect,
+				callout: style.getPropertyValue('-webkit-touch-callout'),
+				drag: style.getPropertyValue('-webkit-user-drag'),
+			}
+		})
+		expect(styles.select).toBe('none')
+		expect(styles.drag).toBe('none')
+		// Only WebKit implements the callout, which is exactly where the long press lives.
+		expect(['none', '']).toContain(styles.callout)
+
+		// The right-click menu is cancelled, so "Save image as" never appears.
+		const cancelled = await portrait.evaluate(el => {
+			const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 })
+			el.dispatchEvent(event)
+			return event.defaultPrevented
+		})
+		expect(cancelled, 'right-click still offers to save the photo').toBe(true)
+
+		// Still an image to a screen reader: protection is not a reason to hide her face.
+		await expect(page.getByRole('img', { name: /Anna Milazzo/ }).first()).toBeVisible()
 	})
 
 	test('renders the skills as a list, from the CMS', async ({ page }) => {

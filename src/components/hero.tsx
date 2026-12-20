@@ -118,6 +118,7 @@ export function Hero({
 						<Portrait
 							image={hero?.portrait}
 							priority
+							protect
 							sizes="(min-width: 768px) 20rem, 60vw"
 							className="absolute top-0 left-0 block w-[72%] -rotate-3 border-brutal border-border bg-sheet shadow-2xl"
 						/>
