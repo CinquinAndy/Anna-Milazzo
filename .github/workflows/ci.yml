@@ -1,10 +1,12 @@
 # The gate. Nothing reaches main without passing this, and Renovate will not merge its own
 # pull requests until it does.
 #
-# Three jobs, in order of how fast they tell you something is wrong:
+# Four jobs, in order of how fast they tell you something is wrong:
 #   check   the linter, the types and the unit tests. No services, under a minute.
 #   verify  the real thing: a database, the migrations, the seed, a production build, and
 #           the 318 end-to-end tests against it.
+#   image   what Coolify will build: the Dockerfile, on the Node of the image, started and
+#           asked the same questions the live site is asked every six hours.
 #   render  did the page itself change? Builds the pull request and its merge base and
 #           compares what the browser computes for every element. See scripts/.
 name: CI
@@ -110,6 +112,86 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
+
+  image:
+    name: The image starts and answers
+    # `verify` builds and runs the project with the bun and the Node of the runner. Production
+    # is neither: it is the Dockerfile, on the Node named in it, started by its own CMD. A bump
+    # of either base image, which merges itself like any other, changed nothing any job here
+    # ran. So this builds the image the way Coolify does, starts it, waits for Docker to call
+    # it healthy, which is the very thing Coolify waits for before it switches containers, and
+    # then asks it what the live site is asked every six hours.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # The share card's address is built from this, and the card asked for must be the
+      # container's own, not the live site's.
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: anna_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+
+      - name: Fill the database
+        # The pages are asked for their content further down, so there has to be some.
+        env:
+          SEED_OVERWRITE_LIVE_CONTENT: 'yes'
+        run: |
+          bun run migrate
+          bun run seed
+
+      - name: Build the image the way Coolify does
+        # Every variable as a build argument, and the database reachable from the build,
+        # because `bun run build` migrates before it builds (ADR-0011). On the host's network
+        # so that `localhost` in DATABASE_URL is the service above.
+        run: |
+          docker build --network host \
+            --build-arg DATABASE_URL --build-arg PAYLOAD_SECRET --build-arg CONTACT_DELIVERY \
+            --build-arg TURNSTILE_SITE_KEY --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY \
+            --build-arg TURNSTILE_SECRET_KEY --build-arg NEXT_PUBLIC_SITE_URL \
+            --tag anna-milazzo:ci .
+
+      - name: Start it and wait for Docker to call it healthy
+        # No port, no command: the image's own. The verdict read here is the one of the
+        # HEALTHCHECK in the Dockerfile, the same one Coolify reads during a deployment.
+        run: |
+          docker run --detach --name site --network host \
+            --env DATABASE_URL --env PAYLOAD_SECRET --env CONTACT_DELIVERY \
+            --env TURNSTILE_SITE_KEY --env TURNSTILE_SECRET_KEY \
+            anna-milazzo:ci
+          for attempt in $(seq 1 60); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' site)
+            echo "$attempt: $status"
+            if [ "$status" = healthy ]; then exit 0; fi
+            if [ "$status" = unhealthy ]; then break; fi
+            sleep 2
+          done
+          docker inspect --format '{{json .State.Health}}' site
+          exit 1
+
+      - name: Ask it what the live site is asked
+        run: bun scripts/prod-smoke.mjs http://localhost:3000
+
+      - name: What the container said
+        if: always()
+        run: docker logs site
 
   render:
     name: Did the page change

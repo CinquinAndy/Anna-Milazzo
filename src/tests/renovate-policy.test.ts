@@ -24,6 +24,7 @@ type Rule = {
 	enabled?: boolean
 	automerge?: boolean
 	dependencyDashboardApproval?: boolean
+	prConcurrentLimit?: number
 	groupName?: string
 	addLabels?: string[]
 }
@@ -33,6 +34,7 @@ type Config = {
 	automerge?: boolean
 	osvVulnerabilityAlerts?: boolean
 	schedule?: string[]
+	prConcurrentLimit?: number
 	minimumReleaseAge?: string
 	internalChecksFilter?: string
 	lockFileMaintenance?: { automerge?: boolean; schedule?: string[] }
@@ -40,6 +42,8 @@ type Config = {
 		minimumReleaseAge?: string | null
 		schedule?: string[]
 		dependencyDashboardApproval?: boolean
+		automerge?: boolean
+		labels?: string[]
 	}
 	packageRules: Rule[]
 	postUpdateOptions?: string[]
@@ -67,6 +71,7 @@ function resolve(update: Update) {
 		enabled: true,
 		automerge: config.automerge === true,
 		needsApproval: false,
+		openLimit: config.prConcurrentLimit,
 		groupName: undefined as string | undefined,
 		labels: [] as string[],
 	}
@@ -83,6 +88,7 @@ function resolve(update: Update) {
 		outcome.enabled = rule.enabled ?? outcome.enabled
 		outcome.automerge = rule.automerge ?? outcome.automerge
 		outcome.needsApproval = rule.dependencyDashboardApproval ?? outcome.needsApproval
+		outcome.openLimit = rule.prConcurrentLimit ?? outcome.openLimit
 		outcome.groupName = rule.groupName ?? outcome.groupName
 		outcome.labels.push(...(rule.addLabels ?? []))
 	}
@@ -162,26 +168,50 @@ describe('what waits for a person', () => {
 	})
 })
 
-describe('what does not take a place in the queue', () => {
-	// An open pull request that never merges by itself holds one of the `prConcurrentLimit`
-	// places until somebody reads it. Majors are the ones that pile up, so they wait as a
-	// checkbox on the dashboard, and the places stay for what does merge by itself.
+describe('what is opened for the checks to judge', () => {
+	// A major never merges by itself, and it is still opened: the three checks say whether it
+	// breaks before anybody reads a changelog. For a while it waited behind a checkbox on the
+	// dashboard instead, which kept the queue clear and hid the one thing worth knowing.
+	it.each([
+		['a major of next', dep('next', 'major', '16.3.4')],
+		['a major of payload', dep('payload', 'major', '3.90.2')],
+		['a major of typescript', dep('typescript', 'major', '6.0.3', 'devDependencies')],
+		['a major of an action', dep('actions/checkout', 'major', '5.1.0')],
+		['a patch', dep('next', 'patch', '16.3.4')],
+		['a minor', dep('payload', 'minor', '3.90.2')],
+		['a 0.x minor, which waits as a pull request to be read', dep('sharp', 'minor', '0.34.5')],
+		['a replacement, which waits as a pull request too', dep('@react-email/components', 'replacement', '1.0.12')],
+	])('%s, with no box to tick first', (_, update) => {
+		expect(resolve(update).needsApproval).toBe(false)
+	})
+
+	it('and nothing in the file asks for one', () => {
+		expect(JSON.stringify(config)).not.toContain('dependencyDashboardApproval')
+	})
+})
+
+describe('what cannot fill the queue', () => {
+	// An open pull request that never merges by itself holds a place until somebody reads
+	// it. With one limit for everything, majors took the places and nothing that merges by
+	// itself was created any more. Renovate compares the number of pull requests open to the
+	// limit of the update it is about to open, so a lower limit on majors is a ceiling on them.
 	it.each([
 		['next', 'dependencies'],
 		['payload', 'dependencies'],
 		['typescript', 'devDependencies'],
 		['actions/checkout', 'dependencies'],
-	] as const)('a major of %s, which is opened from the dashboard', (name, depType) => {
-		expect(resolve(dep(name, 'major', '1.2.3', depType)).needsApproval).toBe(true)
+	] as const)('a major of %s is only opened while half the places are free', (name, depType) => {
+		const limit = resolve(dep(name, 'major', '1.2.3', depType)).openLimit
+		expect(limit).toBeGreaterThan(0)
+		expect(limit).toBeLessThanOrEqual((config.prConcurrentLimit ?? 0) / 2)
 	})
 
 	it.each([
 		['a patch', dep('next', 'patch', '16.3.4')],
 		['a minor', dep('payload', 'minor', '3.90.2')],
-		['a 0.x minor, which waits as a pull request to be read', dep('sharp', 'minor', '0.34.5')],
-		['a replacement, which waits as a pull request too', dep('@react-email/components', 'replacement', '1.0.12')],
-	])('but not %s', (_, update) => {
-		expect(resolve(update).needsApproval).toBe(false)
+		['a 0.x patch', dep('sharp', 'patch', '0.35.5')],
+	])('%s has every place', (_, update) => {
+		expect(resolve(update).openLimit).toBe(config.prConcurrentLimit)
 	})
 })
 
@@ -236,6 +266,17 @@ describe('the file itself', () => {
 
 	it('never asks for approval before a security fix, a major one included', () => {
 		expect(config.vulnerabilityAlerts?.dependencyDashboardApproval).not.toBe(true)
+	})
+
+	it('labels a security fix, and leaves the question of merging it to the rules above', () => {
+		// No `automerge` of its own: a patch or a minor that fixes an advisory merges itself on
+		// green like any other, a 0.x minor and a major wait for a person like any other.
+		expect(config.vulnerabilityAlerts?.labels).toEqual(['security'])
+		expect(config.vulnerabilityAlerts?.automerge).toBeUndefined()
+	})
+
+	it('keeps the dashboard, which is where everything that waits is listed', () => {
+		expect(config.extends).toContain(':dependencyDashboard')
 	})
 
 	it('keeps actions pinned to a commit', () => {

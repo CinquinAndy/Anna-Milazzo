@@ -3,6 +3,9 @@
  *
  *   bun scripts/prod-smoke.mjs [base url]
  *
+ * Also run before the merge, by the `image` job of ci.yml, against the image Coolify would
+ * build: the base url is then the container's.
+ *
  * Dependencies merge themselves (ADR-0012) and Coolify deploys whatever reaches main, so the
  * last thing standing between a bad bump and a visitor is what was tested before the merge.
  * That covers a great deal and it cannot cover the live environment: the real database, the
@@ -89,6 +92,13 @@ await check('the editor loads', async () => {
 	const { response, text } = await get('/admin/login')
 	expect(response.status === 200, `status ${response.status}`)
 	expect(/Payload|Login/i.test(text), 'not the admin login')
+})
+
+await check('the health route answers', async () => {
+	// What Docker asks the container itself, and what decides whether a deployment is kept.
+	const { response, text } = await get('/api/health')
+	expect(response.status === 200, `status ${response.status}`)
+	expect(JSON.parse(text).status === 'ok', 'does not say ok')
 })
 
 await check('the share card renders', async () => {

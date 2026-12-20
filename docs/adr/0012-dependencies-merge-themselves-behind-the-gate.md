@@ -1,6 +1,6 @@
 # Dependencies merge themselves, and the gate is what makes that safe
 
-Every update below a major version merges on its own once three checks are green, and
+Every update below a major version merges on its own once the checks are green, and
 deploys, because Coolify deploys whatever reaches `main`. That includes `next` and the
 Payload packages, which this repository used to hold back for a person to read. Majors and
 0.x minors still wait.
@@ -25,7 +25,11 @@ without them and the tests look excessive without the decision.
    are measured with the same browser, the head's Playwright, because the fingerprint lists
    every property the browser computes and a different Chromium changes all of them: the
    pull request that bumped Playwright reported 17,892 elements changed.
-4. **The migration step at deploy** (ADR-0011). A Payload bump that needs a column the
+4. **The image starts and answers.** The Dockerfile built the way Coolify builds it, on the
+   Node of the image rather than the runner's, started by its own `CMD`, and asked what the
+   live site is asked. Added on 2026-12-19: until then a bump of either base image merged
+   itself without one job having run on it.
+5. **The migration step at deploy** (ADR-0011). A Payload bump that needs a column the
    database lacks fails `bun run build` before an image exists, and the live site keeps
    serving the previous one.
 
@@ -34,12 +38,17 @@ without them and the tests look excessive without the decision.
 `.github/workflows/prod-smoke.yml` runs `scripts/prod-smoke.mjs` against the live site
 every six hours and on demand: the pages, the CMS, the editor, the share card. It is the one
 thing that sees the real database, bucket and domain, which nothing before the merge can.
-A red run is the alarm. It does not roll anything back; Coolify keeps the previous
-container only when the *build* fails.
+A red run is the alarm. It does not roll anything back.
+
+Coolify keeps the previous container when the *build* fails, and, since 2026-12-19, when
+the new container does not come up: the image has a `HEALTHCHECK` on `/api/health`, and
+Coolify only switches to a container Docker calls healthy. That catches a server that does
+not start. It does not catch one that starts and serves a broken page.
 
 ## What still waits for a person
 
-- Every major (`major` label).
+- Every major (`major` label). It is opened as a pull request so the checks can say
+  whether it breaks, and it never merges by itself.
 - A 0.x minor (`needs a read`), which is a breaking change by that ecosystem's convention.
   Today that is `sharp`, which resizes and encodes every image including the share cards,
   and which the render comparison cannot see.
