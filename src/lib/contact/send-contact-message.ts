@@ -41,16 +41,31 @@ export type ContactCollaborators = {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+/**
+ * The most each field may hold, in characters.
+ *
+ * Without a ceiling the only limit is the one Next puts on a whole request, and whoever
+ * solves the check by hand can post a megabyte into Anna's inbox and the mail quota, with
+ * the name spread across the subject line. Generous for a person: a name is not 200
+ * characters, an address cannot be more than 320, and 5,000 is two pages of text. The form
+ * gives the same numbers to the browser, so a person is stopped while typing and only a
+ * request made without the form ever meets these.
+ */
+export const CONTACT_LIMITS = { name: 200, email: 320, message: 5000 } as const
+
+/** A browser posts a line break as two characters and counts it as one. Count it as one. */
+const length = (value: string) => value.trim().replace(/\r\n/g, '\n').length
+
 /** Everything a Recruiter could get wrong, checked before anything leaves the server. */
 export function validate(message: ContactMessage): ContactField[] {
 	const invalid: ContactField[] = []
-	if (message.name.trim().length === 0) {
+	if (length(message.name) === 0 || length(message.name) > CONTACT_LIMITS.name) {
 		invalid.push('name')
 	}
-	if (!EMAIL.test(message.email.trim())) {
+	if (!EMAIL.test(message.email.trim()) || length(message.email) > CONTACT_LIMITS.email) {
 		invalid.push('email')
 	}
-	if (message.message.trim().length === 0) {
+	if (length(message.message) === 0 || length(message.message) > CONTACT_LIMITS.message) {
 		invalid.push('message')
 	}
 	if (message.token.trim().length === 0) {

@@ -16,6 +16,10 @@
  * Read-only and cheap, a few GETs. It asks whether the pages answer with the site in them,
  * whether the CMS answers with its content, whether the editor loads and whether the share
  * card renders. It does not assert any wording, because the wording is Anna's and changes.
+ *
+ * It also reads the security headers of a page, of the editor and of the API. They are set
+ * in next.config.ts and tested before the merge, but what a visitor receives has been through
+ * two proxies since, and a header one of them drops is only visible from here.
  */
 const BASE = (process.argv[2] ?? process.env.SMOKE_URL ?? 'https://anna-milazzo.com').replace(/\/$/, '')
 const failures = []
@@ -47,6 +51,18 @@ for (const path of ['/', '/en', '/contact', '/en/contact', '/legal', '/en/legal'
 		expect(/<title>[^<]+<\/title>/.test(text), 'no title')
 		expect(text.includes('Anna Milazzo'), 'does not name the site')
 		expect(!/Application error|Internal Server Error|digest:/.test(text), 'shows an error page')
+	})
+}
+
+for (const path of ['/', '/admin/login', '/api/songs?limit=1&depth=0']) {
+	await check(`${path} tells the browser how to treat it`, async () => {
+		const { response } = await get(path)
+		const header = name => response.headers.get(name) ?? ''
+		expect(/max-age=\d{8,}/.test(header('strict-transport-security')), 'no Strict-Transport-Security of a year')
+		expect(header('x-content-type-options') === 'nosniff', 'no X-Content-Type-Options: nosniff')
+		expect(header('x-frame-options').toUpperCase() === 'SAMEORIGIN', 'no X-Frame-Options: SAMEORIGIN')
+		expect(header('referrer-policy') !== '', 'no Referrer-Policy')
+		expect(header('x-powered-by') === '', `says what it runs on: ${header('x-powered-by')}`)
 	})
 }
 
