@@ -104,7 +104,7 @@ Two steps, both on GitHub, both yours:
 
 ## What merges itself, and what does not
 
-Decided in ADR-0012: everything below a major, once the checks are green, after a three
+Decided in ADR-0012: everything below a major, once the checks are green, after a one
 day wait.
 
 | | |
@@ -124,12 +124,17 @@ on the dashboard with a box to open them anyway. With a single limit of five, tw
 nobody had read and two other waiting pull requests once left one place for everything
 that merges by itself.
 
-The three day wait is Renovate's, and it only knows the age of a release it proposes by
-version. The monthly lockfile refresh and a digest update (a base image or an action that
-moved under the same tag) have no release date to hold, so they are not delayed: the
-checks are all that stands in front of those two.
+The one day wait is Renovate's, and it only knows the age of a release it proposes by
+version. The monthly lockfile refresh has no release date to hold: `bunfig.toml` applies the
+same wait there, in bun, indirect packages included. A digest update (a base image or an
+action that moved under the same tag) has no date either and is not delayed: the checks are
+all that stands in front of it.
 
-Security advisories ignore the schedule and the three day wait, and open immediately.
+`next`, `@next/env` and `@next/swc-*` are exempt in `bunfig.toml`, because bun would refuse a
+security fix of Next on its first day. For another package in that case, add its name to
+`minimumReleaseAgeExcludes`, run `bun install`, take the name out again and commit `bun.lock`.
+
+Security advisories ignore the schedule and the one day wait, and open immediately.
 Renovate hears about them from the public OSV database (`osvVulnerabilityAlerts`), and from
 GitHub's Dependabot alerts as well if those are switched on in the repository settings. The
 table above still applies to them: a patch or a minor that fixes an advisory merges itself as

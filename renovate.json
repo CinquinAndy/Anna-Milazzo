@@ -18,11 +18,13 @@
 	"rangeStrategy": "pin",
 	"labels": ["dependencies"],
 	"automerge": true,
-	"minimumReleaseAge": "3 days",
+	"minimumReleaseAge": "1 day",
 	"internalChecksFilter": "strict",
 	"osvVulnerabilityAlerts": true,
 	"lockFileMaintenance": {
 		"enabled": true,
+		"minimumReleaseAge": "1 day",
+		"minimumReleaseAgeBehaviour": "timestamp-optional",
 		"schedule": ["* * 1 * *"],
 		"automerge": true
 	},
@@ -60,7 +62,7 @@
 			"addLabels": ["needs a read"]
 		},
 		{
-			"description": "A replacement swaps a package for another one, under a new name and often at a new major, and Renovate has no release date to hold it to the three days. It is a reading job whatever the version numbers say, so it waits as a pull request.",
+			"description": "A replacement swaps a package for another one, under a new name and often at a new major, and Renovate has no release date to hold it to the one day wait. It is a reading job whatever the version numbers say, so it waits as a pull request.",
 			"matchUpdateTypes": ["replacement"],
 			"automerge": false,
 			"addLabels": ["needs a read"]
@@ -74,7 +76,7 @@
 		}
 	],
 	"vulnerabilityAlerts": {
-		"description": "A security fix does not wait for Monday, or for three days.",
+		"description": "A security fix does not wait for Monday, or for one day.",
 		"schedule": ["at any time"],
 		"minimumReleaseAge": null,
 		"labels": ["security"]
