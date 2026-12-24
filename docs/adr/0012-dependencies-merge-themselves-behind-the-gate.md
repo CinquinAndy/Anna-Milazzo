@@ -53,14 +53,15 @@ not start. It does not catch one that starts and serves a broken page.
   Today that is `sharp`, which resizes and encodes every image including the share cards,
   and which the render comparison cannot see.
 - A replacement (`needs a read`): one package swapped for another under a new name, often
-  at a new major, and with no release date for the three day wait to apply to.
+  at a new major, and with no release date for the one day wait to apply to.
 - Nothing in `engines`: `engines.node` is a floor, and the pin strategy once rewrote it to
   `v26.12.1`, a Node this project does not run.
 
 ## What a bump gets, that it did not before
 
-- **A three day wait** (`minimumReleaseAge`, with `internalChecksFilter: strict` so the pull
-  request is not opened early). A release that is malicious or broken is usually pulled
+- **A one day wait** (`minimumReleaseAge`, with `internalChecksFilter: strict` so the pull
+  request is not opened early, and the same wait in `bunfig.toml` for the indirect packages).
+  It was three days until December 2026. A release that is malicious or broken is usually pulled
   inside that window, and a bot that merges on green would otherwise take it first. A
   security advisory skips the wait.
 - **A validated configuration.** CI runs Renovate's own validator with `--strict`. The file

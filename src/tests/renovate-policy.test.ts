@@ -37,7 +37,12 @@ type Config = {
 	prConcurrentLimit?: number
 	minimumReleaseAge?: string
 	internalChecksFilter?: string
-	lockFileMaintenance?: { automerge?: boolean; schedule?: string[] }
+	lockFileMaintenance?: {
+		automerge?: boolean
+		schedule?: string[]
+		minimumReleaseAge?: string | null
+		minimumReleaseAgeBehaviour?: string
+	}
 	vulnerabilityAlerts?: {
 		minimumReleaseAge?: string | null
 		schedule?: string[]
@@ -151,7 +156,7 @@ describe('what waits for a person', () => {
 
 	it('a replacement, which is another package under another name and not a patch or a minor of this one', () => {
 		// Everything automerges by default, so a swap of one package for its successor did too,
-		// often across a major, and with no release date for the three day wait to apply to.
+		// often across a major, and with no release date for the one day wait to apply to.
 		const outcome = resolve(dep('@react-email/components', 'replacement', '1.0.12'))
 		expect(outcome.automerge).toBe(false)
 		expect(outcome.labels).toContain('needs a read')
@@ -247,10 +252,20 @@ describe('what moves together', () => {
 describe('the file itself', () => {
 	it('merges only behind the checks: everything automerges by default, so the age gate is real', () => {
 		expect(config.automerge).toBe(true)
-		// Three days is what lets a malicious release be pulled before it is merged by a bot,
+		// One day is what lets a malicious release be pulled before it is merged by a bot,
 		// and `strict` is what makes Renovate wait for it rather than open the PR early.
-		expect(config.minimumReleaseAge).toBe('3 days')
+		expect(config.minimumReleaseAge).toBe('1 day')
 		expect(config.internalChecksFilter).toBe('strict')
+	})
+
+	it('holds the lockfile refresh to the same day, in bun, and lets its check go green', () => {
+		// The refresh has no release date: with the wait alone, Renovate's own check would stay
+		// pending for ever. `timestamp-optional` settles it, and bunfig.toml is what keeps a
+		// release younger than a day, an indirect one included, out of bun.lock.
+		expect(config.lockFileMaintenance?.minimumReleaseAge).toBe('1 day')
+		expect(config.lockFileMaintenance?.minimumReleaseAgeBehaviour).toBe('timestamp-optional')
+		const bunfig = readFileSync(path.resolve(import.meta.dirname, '../../bunfig.toml'), 'utf8')
+		expect(bunfig).toMatch(/^minimumReleaseAge = 86400$/m)
 	})
 
 	it('lets a security fix through the age gate and the schedule', () => {
