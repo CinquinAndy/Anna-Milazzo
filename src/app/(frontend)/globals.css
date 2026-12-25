@@ -206,6 +206,7 @@
 	 * `rounded-2xl`, `rounded-3xl` and `rounded-4xl` still rounding. */
 	/* biome-ignore lint/correctness/noMissingVarFunction: `--radius-*` is how Tailwind names a whole namespace of the theme, here to clear it. It is not `--radius` used as a value. */
 	--radius-*: initial;
+	/* biome-ignore lint/suspicious/noDuplicateCustomProperties: not a duplicate. Biome reads the namespace `--radius-*` above as `--radius`. The first clears Tailwind's steps, this one sets the bare step. */
 	--radius: var(--radius);
 	--radius-sm: calc(var(--radius) * 0.75);
 	--radius-md: var(--radius);
