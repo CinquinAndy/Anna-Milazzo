@@ -30,6 +30,10 @@
 		"generate:types": "bun run payload generate:types",
 		"generate:importmap": "bun run payload generate:importmap"
 	},
+	"overrides": {
+		"dompurify": "3.5.2",
+		"happy-dom": "21.0.4"
+	},
 	"dependencies": {
 		"@payloadcms/db-postgres": "3.97.0",
 		"@payloadcms/next": "3.97.0",
