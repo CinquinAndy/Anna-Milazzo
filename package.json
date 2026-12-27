@@ -32,6 +32,7 @@
 	},
 	"overrides": {
 		"dompurify": "3.5.2",
+		"domutils": "4.1.2",
 		"happy-dom": "21.0.4"
 	},
 	"dependencies": {
