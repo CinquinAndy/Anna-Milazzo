@@ -110,7 +110,7 @@ day wait.
 | | |
 |---|---|
 | Merges itself | Every patch and every minor, runtime and toolchain alike: biome, vitest, playwright, typescript, the type packages, `next`, `react`, the Payload group, `bun`. |
-| Merges itself | The monthly lockfile refresh. |
+| Merges itself | The weekly lockfile refresh, all Monday and outside the pull request limits. |
 | Waits for you | Every major, labelled `major`. It is opened as a pull request, so the checks say whether it breaks before you read anything, and it never merges by itself. |
 | Waits for you | A 0.x minor, labelled `needs a read`: it is a breaking change by that ecosystem's convention. Today that is `sharp`. |
 | Waits for you | A replacement, labelled `needs a read`: Renovate proposing another package in place of one that was renamed or abandoned. It is not a patch or a minor of anything. |
@@ -125,10 +125,12 @@ nobody had read and two other waiting pull requests once left one place for ever
 that merges by itself.
 
 The one day wait is Renovate's, and it only knows the age of a release it proposes by
-version. The monthly lockfile refresh has no release date to hold: `bunfig.toml` applies the
-same wait there, in bun, indirect packages included. A digest update (a base image or an
-action that moved under the same tag) has no date either and is not delayed: the checks are
-all that stands in front of it.
+version. The weekly lockfile refresh has no release date to hold: `bunfig.toml` applies the
+same wait there, in bun, indirect packages included. A new build of a base image under the
+same tag does wait one day, counted from the last push of the tag on Docker Hub. Renovate loses
+that date when it is about to merge: `timestamp-optional` on that rule keeps its own check,
+`renovate/stability-days`, from staying pending for ever. That check is not one GitHub requires,
+so an update whose check is still pending can merge all the same once the required ones are green.
 
 `next`, `@next/env` and `@next/swc-*` are exempt in `bunfig.toml`, because bun would refuse a
 security fix of Next on its first day. For another package in that case, add its name to
