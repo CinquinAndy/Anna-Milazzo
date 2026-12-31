@@ -32,6 +32,12 @@
 	},
 	"packageRules": [
 		{
+			"description": "esbuild reste en 0.25 là où il n'est forcé que sous @esbuild-kit/core-utils, un vieil outil de drizzle-kit qui demande lui-même la 0.25. Le correctif de GHSA-67mh-4wv8-2f99 est déjà dedans.",
+			"matchDepTypes": ["overrides"],
+			"matchPackageNames": ["esbuild"],
+			"allowedVersions": "<0.26"
+		},
+		{
 			"description": "Not Renovate's to touch. `engines.node` is a floor, '>=20.9.0', and the pin strategy rewrote it to the exact version 'v26.12.1', which is a Node this project does not run (the image is Node 24) and which would refuse to install anywhere else. The runtime is decided in the Dockerfile.",
 			"matchDepTypes": ["engines"],
 			"enabled": false
