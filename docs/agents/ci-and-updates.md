@@ -126,9 +126,11 @@ that merges by itself.
 
 The one day wait is Renovate's, and it only knows the age of a release it proposes by
 version. The weekly lockfile refresh has no release date to hold: `bunfig.toml` applies the
-same wait there, in bun, indirect packages included. A digest update (a base image or an
-action that moved under the same tag) has no date either and is not delayed: the checks are
-all that stands in front of it.
+same wait there, in bun, indirect packages included. A new build of a base image under the
+same tag does wait one day, counted from the last push of the tag on Docker Hub. Renovate loses
+that date when it is about to merge: `timestamp-optional` on that rule keeps its own check,
+`renovate/stability-days`, from staying pending for ever. That check is not one GitHub requires,
+so an update whose check is still pending can merge all the same once the required ones are green.
 
 `next`, `@next/env` and `@next/swc-*` are exempt in `bunfig.toml`, because bun would refuse a
 security fix of Next on its first day. For another package in that case, add its name to

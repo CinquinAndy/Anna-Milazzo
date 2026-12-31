@@ -70,6 +70,12 @@
 			"addLabels": ["needs a read"]
 		},
 		{
+			"description": "A new build of a Docker image under the same tag (security fixes of Debian): Renovate gives it no release date when it is about to merge, and its renovate/stability-days check would stay pending for ever. On Docker Hub the one day wait still applies before the pull request opens: it counts from the last push of the tag. It merges itself like the rest, once the checks are green.",
+			"matchDatasources": ["docker"],
+			"matchUpdateTypes": ["digest"],
+			"minimumReleaseAgeBehaviour": "timestamp-optional"
+		},
+		{
 			"description": "Last, so it wins. Never merge a major on its own. It is opened so the checks can say whether it breaks, and then it is a reading job. Only while fewer than five pull requests are open, so majors cannot take every place.",
 			"matchUpdateTypes": ["major"],
 			"automerge": false,
