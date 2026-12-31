@@ -1,4 +1,4 @@
-import { Body, Container, Head, Heading, Hr, Html, Link, Preview, Section, Text } from '@react-email/components'
+import { Body, Container, Head, Heading, Hr, Html, Link, Preview, Section, Text } from 'react-email'
 import type { ContactMessage } from '@/lib/contact/send-contact-message'
 import { SITE_DOMAIN } from '@/lib/site'
 
@@ -103,7 +103,7 @@ export function ContactMessageEmail({ message }: { message: ContactMessage }) {
 		<Html lang="it">
 			<Head />
 			<Preview>{preview}</Preview>
-			<Body style={body}>
+			<Body lang="it" style={body}>
 				<Container style={container}>
 					<Section style={band}>
 						<Heading as="h1" style={wordmark}>
