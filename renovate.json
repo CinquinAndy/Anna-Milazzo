@@ -5,7 +5,7 @@
 	"description": [
 		"Everything below a major merges itself once the required checks are green, and nothing above one does. The checks are the safety: type-check and unit tests, a production build with the 300-odd end-to-end tests against a real database, the image Coolify would build started and asked for its pages, and a comparison of what the browser computes for every element on every page, which fails a bot's pull request if a single one moved. See ADR-0012.",
 		"No schedule for ordinary updates: Renovate opens them on any day, once a version is one day old. A schedule is the time at which Renovate must itself be RUNNING to create a branch, not a window a pending update waits inside. The first version of this file said 'before 6am on monday'; the hosted app runs this repository a few times a day, never happened to run between midnight and 6am on a Monday, and so produced nothing at all for a month while the dashboard listed eighteen updates as 'Awaiting Schedule'. So whatever keeps a schedule gets whole days, never a window inside one.",
-		"Only lockFileMaintenance keeps a schedule: the whole first day of the month, not the first six hours of it.",
+		"Only lockFileMaintenance keeps a schedule: the whole Monday, not the first six hours of it.",
 		"There is no postUpdateOptions on purpose. The value 'bunlock' that used to be here is not one Renovate allows, and the hosted app answers an invalid file by opening an issue and creating nothing at all, which is how this repository went from 22 October to the day this was fixed without a single update. Renovate updates bun.lock by itself. CI now runs the validator in strict mode so it cannot happen again.",
 		"Two lists of known vulnerabilities, not one. `vulnerabilityAlerts` reads GitHub's alerts, which exist only while Dependabot alerts are switched on for the repository. They were off, so the rule at the bottom of this file never fired, and the fix for three advisories on sharp sat in the ordinary queue for weeks. `osvVulnerabilityAlerts` reads the public OSV database and depends on no repository setting. Either way the result is a security pull request, which ignores the schedule, the release age and the limits below.",
 		"A major is opened as a pull request, labelled `major`, and never merges by itself. Opened, so that the checks say whether it breaks before anybody reads a changelog. It does not wait behind a checkbox on the dashboard: that hid the one thing a person needs to decide, which is the colour of the checks.",
@@ -21,10 +21,13 @@
 	"internalChecksFilter": "strict",
 	"osvVulnerabilityAlerts": true,
 	"lockFileMaintenance": {
+		"description": "All Monday and outside the pull request limits. Once a month left a flaw in an indirect package open for weeks: nothing else updates those. Renovate runs every 4 hours and creates this refresh last, so 2 pull requests already opened in the hour were enough to miss a short slot.",
 		"enabled": true,
+		"schedule": ["* * * * 1"],
+		"prHourlyLimit": 0,
+		"prConcurrentLimit": 0,
 		"minimumReleaseAge": "1 day",
 		"minimumReleaseAgeBehaviour": "timestamp-optional",
-		"schedule": ["* * 1 * *"],
 		"automerge": true
 	},
 	"packageRules": [

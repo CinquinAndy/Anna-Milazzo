@@ -1,6 +1,6 @@
 [install]
 # Same 1-day delay as Renovate, for every dependency, direct or not (in seconds).
-# It is what delays the monthly lockfile refresh, which Renovate cannot date.
+# It is what delays the weekly lockfile refresh, which Renovate cannot date.
 minimumReleaseAge = 86400
 # Next and the packages released with it are exempt, so that a security fix of Next is not blocked: Bun does not
 # understand `@next/*`, any new @next/ package has to be added here. Renovate still makes their ordinary updates wait.

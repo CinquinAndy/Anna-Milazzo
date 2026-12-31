@@ -128,7 +128,7 @@ describe('what merges itself', () => {
 		expect(resolve(update).automerge).toBe(true)
 	})
 
-	it('and the monthly lockfile refresh', () => {
+	it('and the weekly lockfile refresh', () => {
 		expect(config.lockFileMaintenance?.automerge).toBe(true)
 	})
 })

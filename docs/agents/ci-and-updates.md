@@ -110,7 +110,7 @@ day wait.
 | | |
 |---|---|
 | Merges itself | Every patch and every minor, runtime and toolchain alike: biome, vitest, playwright, typescript, the type packages, `next`, `react`, the Payload group, `bun`. |
-| Merges itself | The monthly lockfile refresh. |
+| Merges itself | The weekly lockfile refresh, all Monday and outside the pull request limits. |
 | Waits for you | Every major, labelled `major`. It is opened as a pull request, so the checks say whether it breaks before you read anything, and it never merges by itself. |
 | Waits for you | A 0.x minor, labelled `needs a read`: it is a breaking change by that ecosystem's convention. Today that is `sharp`. |
 | Waits for you | A replacement, labelled `needs a read`: Renovate proposing another package in place of one that was renamed or abandoned. It is not a patch or a minor of anything. |
@@ -125,7 +125,7 @@ nobody had read and two other waiting pull requests once left one place for ever
 that merges by itself.
 
 The one day wait is Renovate's, and it only knows the age of a release it proposes by
-version. The monthly lockfile refresh has no release date to hold: `bunfig.toml` applies the
+version. The weekly lockfile refresh has no release date to hold: `bunfig.toml` applies the
 same wait there, in bun, indirect packages included. A digest update (a base image or an
 action that moved under the same tag) has no date either and is not delayed: the checks are
 all that stands in front of it.
