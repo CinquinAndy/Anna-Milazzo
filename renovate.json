@@ -21,7 +21,7 @@
 	"internalChecksFilter": "strict",
 	"osvVulnerabilityAlerts": true,
 	"lockFileMaintenance": {
-		"description": "All Monday and outside the pull request limits. Once a month left a flaw in an indirect package open for weeks: nothing else updates those. Renovate runs every 4 hours and creates this refresh last, so 2 pull requests already opened in the hour were enough to miss a short slot.",
+		"description": "All Monday and outside the pull request limits. Once a month left a flaw in an indirect package open for weeks: nothing else updates those. Renovate creates this refresh last: the pull requests that wait for a person could take every place before it.",
 		"enabled": true,
 		"schedule": ["* * * * 1"],
 		"prHourlyLimit": 0,
