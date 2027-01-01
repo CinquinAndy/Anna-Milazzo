@@ -34,7 +34,7 @@
 		"@esbuild-kit/core-utils": {
 			"esbuild": "0.25.12"
 		},
-		"dompurify": "3.5.2",
+		"dompurify": "3.5.3",
 		"domutils": "4.1.2",
 		"happy-dom": "21.0.4"
 	},
