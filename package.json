@@ -44,14 +44,14 @@
 		"@payloadcms/richtext-lexical": "3.97.0",
 		"@payloadcms/storage-s3": "3.97.0",
 		"@payloadcms/ui": "3.97.0",
-		"@react-email/render": "2.3.2",
+		"@react-email/render": "2.3.3",
 		"graphql": "16.16.0",
 		"mpg123-decoder": "1.0.3",
 		"next": "16.5.3",
 		"payload": "3.97.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
-		"react-email": "6.11.23",
+		"react-email": "6.11.24",
 		"sharp": "0.35.6"
 	},
 	"devDependencies": {
